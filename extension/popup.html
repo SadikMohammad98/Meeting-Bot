@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MeetMind AI</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ── Popup-specific layout (360×480) ──────────────────────────── */
+    body {
+      width: 360px;
+      min-height: 480px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #111827 0%, #1a1f35 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-ring {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .logo-ring svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+    }
+
+    .header-text h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .header-text p {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* ── Body ────────────────────────────────────────────────────── */
+    .body {
+      flex: 1;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── Status strip ────────────────────────────────────────────── */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* ── URL input group ─────────────────────────────────────────── */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── Action buttons ──────────────────────────────────────────── */
+    #startBtn {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    .secondary-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .secondary-actions .btn {
+      flex: 1;
+      font-size: 12px;
+      padding: 8px;
+    }
+
+    /* ── Job info card ───────────────────────────────────────────── */
+    .job-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-dim);
+      display: none;
+    }
+
+    .job-card.visible { display: block; }
+
+    .job-card .job-id {
+      font-family: monospace;
+      color: var(--accent-light);
+      font-size: 11px;
+    }
+
+    /* ── Error banner ────────────────────────────────────────────── */
+    .error-banner {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #fca5a5;
+      display: none;
+    }
+
+    .error-banner.visible { display: block; }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    .footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .footer a {
+      color: var(--accent-light);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-ring">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2a5 5 0 1 1 0 10A5 5 0 0 1 12 2zm0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/>
+        <path d="M19.5 8.5l2.5-2.5v7l-2.5-2.5"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>MeetMind AI</h1>
+      <p>Live Meeting Transcription</p>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Status strip -->
+    <div class="status-strip" id="statusStrip">
+      <span class="status-dot idle" id="statusDot"></span>
+      <span id="statusText">Ready — enter a meeting URL to begin</span>
+    </div>
+
+    <!-- URL Input -->
+    <div class="input-group">
+      <label for="meetUrl">Google Meet URL</label>
+      <input
+        id="meetUrl"
+        class="input"
+        type="url"
+        placeholder="https://meet.google.com/abc-defg-hij"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    <!-- Start Button -->
+    <button id="startBtn" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      Start AI Notetaker
+    </button>
+
+    <!-- Secondary Actions -->
+    <div class="secondary-actions" id="secondaryActions" style="display:none;">
+      <button id="openTranscriptBtn" class="btn btn-ghost">
+        📄 Open Transcript
+      </button>
+      <button id="stopBtn" class="btn btn-ghost" style="color:#fca5a5;">
+        ⏹ Stop Bot
+      </button>
+    </div>
+
+    <!-- Job Info -->
+    <div class="job-card" id="jobCard">
+      <div>Job ID: <span class="job-id" id="jobIdDisplay">—</span></div>
+      <div style="margin-top:4px;">Status: <span id="jobStatus">queued</span></div>
+    </div>
+
+    <!-- Error banner -->
+    <div class="error-banner" id="errorBanner"></div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    MeetMind AI &nbsp;·&nbsp; Backend:
+    <a href="http://localhost:3000/api/health" target="_blank" id="apiLink">localhost:3000</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

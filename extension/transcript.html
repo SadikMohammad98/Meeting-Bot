@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MeetMind AI | Live Transcript</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --card: #1a2236;
+      --border: rgba(255,255,255,0.08);
+      --accent: #6366f1;
+      --accent-light: #818cf8;
+      --accent-glow: rgba(99,102,241,0.25);
+      --success: #10b981;
+      --text: #f0f4ff;
+      --text-dim: #8b9cbf;
+      --text-muted: #4b5879;
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding: 0 0.5rem;
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+    .logo-text { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 14px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 20px;
+      font-size: 11px; font-weight: 600; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+    .dot.live { background: var(--success); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+    .container { width: 100%; max-width: 900px; flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+
+    .transcript-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.5rem;
+      flex: 1;
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      box-shadow: inset 0 4px 20px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .transcript-box::-webkit-scrollbar { width: 6px; }
+    .transcript-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+    .empty { color: var(--text-muted); text-align: center; padding: 5rem 2rem; font-size: 15px; }
+
+    .line {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 14px 18px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border);
+      animation: slideup 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative; transition: transform 0.2s;
+    }
+    .line:hover { transform: translateX(4px); border-color: var(--accent); }
+    @keyframes slideup { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
+
+    .line-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px;
+    }
+    .line-sp { font-size: 11px; font-weight: 700; color: var(--accent-light); text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+    .line-sp::before { content: ""; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+    .line-ts { font-size: 10px; font-family: monospace; color: var(--text-muted); background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; }
+    .line-text { font-size: 14px; line-height: 1.6; color: var(--text); }
+
+    .actions { display: flex; gap: 10px; margin-top: 10px; }
+    .btn-action {
+      background: var(--card); color: var(--text-dim);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 16px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-action:hover { background: var(--border); color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="logo-area">
+      <div class="logo-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2a5 5 0 1 1 0 10A5 5 0 0 1 12 2zm0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/></svg>
+      </div>
+      <div class="logo-text">Live Transcript</div>
+    </div>
+    <div class="status-badge">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Connecting...</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="transcript-box" id="transcriptBox">
+      <div class="empty" id="emptyMsg">🎙️ Awaiting meeting audio...</div>
+    </div>
+    
+    <div class="actions">
+      <button class="btn-action" id="copyBtn">📋 Copy All</button>
+      <button class="btn-action" id="downloadBtn">⬇️ Download</button>
+    </div>
+  </div>
+
+  <script src="transcript.js"></script>
+</body>
+</html>

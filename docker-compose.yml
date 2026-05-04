@@ -1,0 +1,108 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MeetMind AI — docker-compose.yml
+# Run with: docker-compose up --build
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: meetmind_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── Backend (FastAPI + Whisper) ──────────────────────────────────────────────
+  backend:
+    build:
+      context: ./services/backend
+      dockerfile: Dockerfile
+      args:
+        WHISPER_MODEL: base  # change to 'small' or 'medium' for better accuracy
+    container_name: meetmind_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - HF_TOKEN=${HF_TOKEN:-}          # optional: for speaker diarization
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - REDIRECT_URI=${REDIRECT_URI}
+    volumes:
+      - whisper_cache:/tmp/whisper-models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # ── Bot (Node.js + Playwright + Chrome) ──────────────────────────────────────
+  bot:
+    build:
+      context: ./services/bot
+      dockerfile: Dockerfile
+    container_name: meetmind_bot
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - BACKEND_WS_URL=ws://backend:8000/ws/audio
+      - BOT_NAME=AI Notetaker
+      - DISPLAY=:99
+      - PULSE_DEVICE=virtual_speaker.monitor
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - NODE_ENV=production
+      - LANG=en_US.UTF-8
+      - LANGUAGE=en_US:en
+      - LC_ALL=en_US.UTF-8
+    volumes:
+      - chrome_profile:/tmp/chrome-profile    # persistent Google session
+      - /dev/shm:/dev/shm                      # shared memory for Chrome
+    # SHM size for Chrome stability
+    shm_size: "2gb"
+    # Required capabilities for Chrome
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - seccomp:unconfined
+
+  # ── Frontend (Nginx serving standalone UI) ────────────────────────────────────
+  frontend:
+    image: nginx:1.25-alpine
+    container_name: meetmind_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    volumes:
+      - ./services/frontend:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+
+volumes:
+  redis_data:
+  whisper_cache:
+  chrome_profile:
